@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Demo Bot Clínica Dental | Automia</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:linear-gradient(135deg,#0a1628 0%,#1a365d 50%,#0f2744 100%);min-height:100vh;padding:15px}
+.wrapper{max-width:420px;margin:0 auto}
+.hero{text-align:center;margin-bottom:16px;color:white}
+.hero h1{font-size:18px;margin-bottom:6px;line-height:1.3;background:linear-gradient(135deg,#38bdf8,#818cf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:11px;opacity:0.7}
+.phone{background:linear-gradient(145deg,#1e3a5f,#0a1628);border-radius:30px;padding:6px;box-shadow:0 15px 40px rgba(0,0,0,0.5),0 0 60px rgba(56,189,248,0.1)}
+.screen{background:#0b141a;border-radius:25px;overflow:hidden;height:480px;display:flex;flex-direction:column}
+.header{background:linear-gradient(135deg,#1e40af,#0f2744);padding:10px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(56,189,248,0.2)}
+.avatar{width:40px;height:40px;background:linear-gradient(135deg,#38bdf8,#34d399);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
+.info h3{color:#e0f2fe;font-size:14px;font-weight:600}
+.info p{color:#38bdf8;font-size:10px}
+.messages{flex:1;padding:10px;overflow-y:auto;background:linear-gradient(180deg,#0c1929 0%,#0b141a 100%)}
+.msg{max-width:85%;padding:8px 11px;border-radius:12px;margin-bottom:6px;font-size:12px;line-height:1.45;word-wrap:break-word}
+.msg.sent{background:linear-gradient(135deg,#1e40af,#1e3a8a);color:#e0f2fe;margin-left:auto;border-bottom-right-radius:3px}
+.msg.recv{background:linear-gradient(135deg,#164e63,#1e3a5f);color:#e0f2fe;border-bottom-left-radius:3px;border:1px solid rgba(56,189,248,0.15)}
+.msg .t{font-size:8px;color:rgba(255,255,255,.25);text-align:right;margin-top:3px}
+.input-area{background:linear-gradient(135deg,#0c1929,#0a1628);padding:8px 10px;display:flex;gap:8px;border-top:1px solid rgba(56,189,248,0.1)}
+.input-area input{flex:1;background:rgba(255,255,255,0.08);border:1px solid rgba(56,189,248,0.2);padding:10px 14px;border-radius:20px;color:#e0f2fe;font-size:13px}
+.input-area input:focus{outline:none;background:rgba(255,255,255,0.12);border-color:rgba(56,189,248,0.4)}
+.input-area input::placeholder{color:rgba(56,189,248,0.5)}
+.input-area button{background:linear-gradient(135deg,#38bdf8,#34d399);border:none;width:38px;height:38px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.input-area button svg{fill:white;width:16px;height:16px}
+.quick{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:12px}
+.qbtn{background:linear-gradient(135deg,rgba(56,189,248,0.2),rgba(52,211,153,0.2));color:#e0f2fe;border:1px solid rgba(56,189,248,0.3);padding:7px 11px;border-radius:12px;cursor:pointer;font-size:10px}
+.benefits{margin-top:14px;background:linear-gradient(135deg,rgba(56,189,248,0.08),rgba(52,211,153,0.08));border:1px solid rgba(56,189,248,0.15);border-radius:12px;padding:12px}
+.benefits div{color:rgba(224,242,254,.9);font-size:10px;padding:4px 0}
+.cta{margin-top:14px;background:linear-gradient(135deg,#25D366,#128C7E);border-radius:12px;padding:14px;text-align:center}
+.cta p{color:white;font-size:11px;margin-bottom:8px}
+.cta a{display:inline-block;background:white;color:#128C7E;padding:10px 20px;border-radius:20px;text-decoration:none;font-size:11px;font-weight:700}
+.rst{background:transparent;border:1px solid rgba(56,189,248,0.25);color:rgba(224,242,254,.5);margin-top:12px;width:100%;padding:8px;border-radius:10px;cursor:pointer;font-size:10px}
+.typing{display:flex;gap:4px;padding:8px 12px;background:linear-gradient(135deg,#164e63,#1e3a5f);border-radius:12px;width:fit-content;margin-bottom:6px;border:1px solid rgba(56,189,248,0.15)}
+.typing span{width:6px;height:6px;background:#38bdf8;border-radius:50%;animation:bounce 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+</style>
+</head>
+<body>
+<div class="wrapper">
+<div class="hero">
+<h1>🦷 Mirá cómo este bot agenda turnos para tu clínica</h1>
+<p>Probá escribiendo como si fueras un paciente</p>
+</div>
+<div class="phone">
+<div class="screen">
+<div class="header">
+<div class="avatar">🦷</div>
+<div class="info"><h3>Clínica Dental</h3><p>en línea</p></div>
+</div>
+<div class="messages" id="chat"></div>
+<div class="input-area">
+<input type="text" id="input" placeholder="Escribí algo..." onkeydown="if(event.key==='Enter')send()">
+<button onclick="send()"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+</div>
+</div>
+</div>
+<div class="quick">
+<button class="qbtn" onclick="q('Hola')">👋 Saludar</button>
+<button class="qbtn" onclick="q('Me duele una muela')">🤕 Emergencia</button>
+<button class="qbtn" onclick="q('Quiero una limpieza')">🪥 Limpieza</button>
+<button class="qbtn" onclick="q('Blanqueamiento')">✨ Blanqueamiento</button>
+<button class="qbtn" onclick="q('Ortodoncia')">😁 Ortodoncia</button>
+<button class="qbtn" onclick="elegirAuto()">📅 Elegir</button>
+<button class="qbtn" onclick="q('Dale')">✅ Confirmar</button>
+<button class="qbtn" onclick="q('Donde quedamos?')">🔄 Retomar</button>
+</div>
+<div class="benefits">
+<div>✅ Agenda turnos 24/7 automáticamente</div>
+<div>✅ Detecta emergencias y prioriza</div>
+<div>✅ Envía recordatorios antes de la cita</div>
+<div>✅ Maneja múltiples doctores y consultorios</div>
+<div>✅ 100% personalizado a tu clínica</div>
+</div>
+<div class="cta">
+<p><strong>¿Querés uno para tu clínica dental?</strong></p>
+<a href="https://wa.me/595992954169?text=Hola!%20Vi%20el%20demo%20del%20bot%20dental%20y%20me%20interesa" target="_blank">💬 Hablemos por WhatsApp</a>
+</div>
+<button class="rst" onclick="reset()">🔄 Reiniciar demo</button>
+</div>
+
+<script>
+// ============================================
+// CATÁLOGO DE SERVICIOS
+// ============================================
+var CAT={
+consulta:[
+{id:'c1',nombre:'Consulta general',dur:30,precio:80000,desc:'Revisión completa'},
+{id:'c2',nombre:'Consulta ortodoncia',dur:45,precio:100000,desc:'Evaluación para brackets'}
+],
+limpieza:[
+{id:'l1',nombre:'Limpieza dental',dur:45,precio:150000,desc:'Profilaxis completa'},
+{id:'l2',nombre:'Limpieza profunda',dur:60,precio:220000,desc:'Con raspado'}
+],
+extraccion:[
+{id:'e1',nombre:'Extracción simple',dur:30,precio:200000,desc:'Diente común'},
+{id:'e2',nombre:'Extracción muela juicio',dur:60,precio:400000,desc:'Cirugía menor'}
+],
+restauracion:[
+{id:'r1',nombre:'Empaste/Obturación',dur:45,precio:180000,desc:'Resina estética'},
+{id:'r2',nombre:'Carilla dental',dur:60,precio:800000,desc:'Por diente'},
+{id:'r3',nombre:'Corona dental',dur:90,precio:1200000,desc:'Porcelana'}
+],
+estetica:[
+{id:'es1',nombre:'Blanqueamiento',dur:90,precio:600000,desc:'Láser + cubetas'},
+{id:'es2',nombre:'Limpieza + Blanqueamiento',dur:120,precio:700000,desc:'Combo completo'}
+],
+ortodoncia:[
+{id:'o1',nombre:'Consulta ortodoncia',dur:45,precio:100000,desc:'Evaluación inicial'},
+{id:'o2',nombre:'Brackets metálicos',dur:60,precio:3500000,desc:'Tratamiento completo'},
+{id:'o3',nombre:'Brackets estéticos',dur:60,precio:5000000,desc:'Cerámica/Zafiro'},
+{id:'o4',nombre:'Alineadores invisibles',dur:45,precio:8000000,desc:'Invisalign'}
+],
+emergencia:[
+{id:'em1',nombre:'Emergencia dental',dur:30,precio:150000,desc:'Atención urgente'},
+{id:'em2',nombre:'Dolor agudo/Infección',dur:45,precio:200000,desc:'Con medicación'}
+],
+prevencion:[
+{id:'p1',nombre:'Aplicación flúor',dur:20,precio:60000,desc:'Protección'},
+{id:'p2',nombre:'Sellantes',dur:30,precio:80000,desc:'Por diente'}
+]
+};
+
+var DOCTORES={
+consulta:['Dr. Rodríguez','Dra. Martínez'],
+limpieza:['Dra. López','Dr. Rodríguez'],
+extraccion:['Dr. Fernández','Dr. Rodríguez'],
+restauracion:['Dra. Martínez','Dra. López'],
+estetica:['Dra. Martínez','Dra. López'],
+ortodoncia:['Dra. Giménez'],
+emergencia:['Dr. Fernández','Dr. Rodríguez'],
+prevencion:['Dra. López']
+};
+
+var PROMOS={
+'l1':{combo:'es2',txt:'¿Aprovechás y hacemos blanqueamiento también? Combo Limpieza + Blanqueamiento a 700.000 Gs (ahorrás 50.000!) ✨'},
+'c1':{sugerir:'l1',txt:'Te recomiendo también una limpieza. ¿La agendamos juntas? 🪥'}
+};
+
+var HORARIOS=['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30'];
+
+// Estado
+var S={saludado:false,turnos:[],actual:null,esperando:null,ultimaResp:'',esEmergencia:false};
+
+// Utilidades
+function fmt(n){return n>=1000000?(n/1000000).toFixed(1)+' M Gs':n.toLocaleString('es-PY')+' Gs'}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function fmtDur(m){return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?' '+m%60+'min':'')}
+function getDoc(cat){return pick(DOCTORES[cat]||['Dr. de turno'])}
+function genHorarios(){var h=[];for(var i=0;i<HORARIOS.length;i++)if(Math.random()>0.3)h.push(HORARIOS[i]);return h.length>4?h:HORARIOS.slice(0,8)}
+function getDia(off){var d=new Date();d.setDate(d.getDate()+off);var dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];return{nombre:dias[d.getDay()],fecha:d.getDate()+'/'+(d.getMonth()+1)}}
+function getCat(){if(!S.actual)return null;for(var c in CAT)for(var i=0;i<CAT[c].length;i++)if(CAT[c][i].id===S.actual.srv.id)return c;return null}
+function findCombo(id){var p=PROMOS[id];if(!p||!p.combo)return null;for(var c in CAT)for(var i=0;i<CAT[c].length;i++)if(CAT[c][i].id===p.combo)return CAT[c][i];return null}
+
+// ============================================
+// EXTRACCIÓN INTELIGENTE
+// ============================================
+function extraerHora(t){
+var m=t.match(/(\d{1,2})\s*[:.\s]\s*(\d{2})/)||t.match(/(\d{1,2})\s*(am|pm|hs|h)?(?:\s|$)/i)||t.match(/a\s*las?\s*(\d{1,2})/i);
+if(m){
+var h=parseInt(m[1]);
+var min=(m[2]&&/^\d+$/.test(m[2]))?m[2]:'00';
+if(/pm/i.test(t)&&h<12&&h!==12)h+=12;
+if(h>=7&&h<=18)return(h<10?'0':'')+h+':'+min;
+}
+if(/\bocho\b/i.test(t))return'08:00';
+if(/\bnueve\b/i.test(t))return'09:00';
+if(/\bdiez\b/i.test(t))return'10:00';
+if(/\bonce\b/i.test(t))return'11:00';
+if(/\bdoce\b|mediod[ií]a/i.test(t))return'12:00';
+if(/\bdos\b.*tarde|14/i.test(t))return'14:00';
+if(/\btres\b.*tarde|15/i.test(t))return'15:00';
+if(/\bcuatro\b.*tarde|16/i.test(t))return'16:00';
+if(/\bcinco\b.*tarde|17/i.test(t))return'17:00';
+return null;
+}
+
+function extraerDia(t){
+if(/\bhoy\b/i.test(t))return getDia(0);
+if(/\bma[nñ]ana\b/i.test(t)&&!/por la ma[nñ]ana/i.test(t))return getDia(1);
+if(/\blunes\b/i.test(t))return{nombre:'Lunes'};
+if(/\bmartes\b/i.test(t))return{nombre:'Martes'};
+if(/\bmi[eé]rcoles\b/i.test(t))return{nombre:'Miércoles'};
+if(/\bjueves\b/i.test(t))return{nombre:'Jueves'};
+if(/\bviernes\b/i.test(t))return{nombre:'Viernes'};
+if(/\bs[aá]bado\b/i.test(t))return{nombre:'Sábado'};
+return null;
+}
+
+function extraerDatos(t){
+var m=t.match(/([a-záéíóúñ]{2,})\s+(\d{2,})/i);
+if(m)return{nombre:m[1].charAt(0).toUpperCase()+m[1].slice(1),tel:m[2]};
+return null;
+}
+
+function esSaludo(t){return/^(hol|alo|ola|wena|buen|hey|hi|ei|qué tal|que tal)/i.test(t)}
+function esConfirma(t){return/^(s[ií]|dale|ok|va|bueno|listo|perfect|genial|claro|obvio|sep|sip|eso|exacto|de\s*una)/i.test(t)||/\b(si+|dale|confirm|tambien|también|quiero|obvio|claro|hacelo|agend[aá])\b/i.test(t)}
+function esNiega(t){return/^no[pe\s!.,]*$/i.test(t)||/\b(solo|solamente|sin|nada\s*m[aá]s|ahora\s*no|despu[eé]s)\b/i.test(t)}
+function esCatalogo(t){return/servicios|tratamientos|qu[eé]\s*(tienen|hay|ofrecen|hacen)|carta|menu|precios/i.test(t)}
+function esDondeQuedamos(t){return/donde\s*quedamos|en\s*qu[eé]\s*est[aá]bamos|retomar|continuar|seguimos/i.test(t)}
+function esCierre(t){return/eso\s*(es\s*)?todo|termin|nada\s*m[aá]s\s*$/i.test(t)}
+function esEmergencia(t){return/emergencia|urgente|urgen|dolor|duele|hincha|infec|sangra|roto|quebr|accident|golpe|ca[iyí]|muy\s*mal/i.test(t)}
+function esPrecio(t){return/cu[aá]nto\s*(cuesta|sale|est[aá]|vale|es)|precio|costo|cobran/i.test(t)}
+
+function detectarCategoria(t){
+// Emergencia primero
+if(esEmergencia(t))return'emergencia';
+// Específicos
+if(/limpieza|profila|higiene/i.test(t))return'limpieza';
+if(/blanquea|aclarar|blanco/i.test(t))return'estetica';
+if(/extracci[oó]n|sacar|muela.*juicio|quitar.*diente|quitar.*muela/i.test(t))return'extraccion';
+if(/ortodon|brackets?|frenos|alinea|invisalign/i.test(t))return'ortodoncia';
+if(/empaste|obtura|caries|picado|arreglar.*diente|tapar/i.test(t))return'restauracion';
+if(/carilla|corona|protesis|funda/i.test(t))return'restauracion';
+if(/consulta|revis|chequeo|control|ver.*diente/i.test(t))return'consulta';
+if(/fl[uú]or|sellante|prevenci/i.test(t))return'prevencion';
+// Síntomas → emergencia o consulta
+if(/muela|diente|enc[ií]a/i.test(t)&&/duele|dolor|molest/i.test(t))return'emergencia';
+if(/muela|diente/i.test(t))return'consulta';
+return null;
+}
+
+// ============================================
+// RESPUESTAS
+// ============================================
+function mostrarHoras(dia){
+var h=genHorarios();
+var am=h.filter(function(x){return parseInt(x)<12});
+var pm=h.filter(function(x){return parseInt(x)>=12});
+var m='📅 Horarios disponibles para <strong>'+dia+'</strong>:\n';
+if(am.length)m+='\n🌅 Mañana: '+am.join(' • ');
+if(pm.length)m+='\n🌆 Tarde: '+pm.join(' • ');
+m+='\n\n¿Qué horario te queda mejor?';
+return m;
+}
+
+function confirmarTurno(){
+var cat=getCat();
+S.actual.doc=getDoc(cat);
+S.esperando='datos';
+var m='📅 '+S.actual.dia.nombre+(S.actual.dia.fecha?' '+S.actual.dia.fecha:'')+' a las '+S.actual.hora+'\n';
+m+='👨‍⚕️ Te atiende: '+S.actual.doc+'\n';
+m+='🦷 '+S.actual.srv.nombre+'\n';
+m+='💰 '+fmt(S.actual.srv.precio)+'\n\n';
+m+='Para confirmar, pasame tu nombre y teléfono\nEj: María 0981123456';
+return m;
+}
+
+function finalizarTurno(nombre,tel){
+var m='✅ <strong>¡Turno confirmado!</strong>\n\n';
+m+='🦷 '+S.actual.srv.nombre+'\n';
+m+='📅 '+S.actual.dia.nombre+(S.actual.dia.fecha?' '+S.actual.dia.fecha:'')+' a las '+S.actual.hora+'\n';
+m+='👨‍⚕️ '+S.actual.doc+'\n';
+m+='💰 '+fmt(S.actual.srv.precio)+'\n\n';
+m+='Paciente: '+nombre+' ('+tel+')\n\n';
+m+='📍 Av. España 1234, Asunción\n';
+m+='Te enviamos recordatorio 24hs antes ✨';
+S.turnos.push(Object.assign({},S.actual,{paciente:nombre}));
+S.actual=null;S.esperando=null;S.esEmergencia=false;
+setTimeout(function(){addMsg('¿Necesitás agendar otro turno? 🦷',false)},1500);
+return m;
+}
+
+function iniciarServicio(srv,cat){
+S.actual={srv:srv,dia:null,hora:null,doc:null};
+
+// Si es emergencia, ofrecer hoy
+if(cat==='emergencia'){
+S.esEmergencia=true;
+S.esperando='dia';
+return '⚠️ Entiendo que es urgente. '+srv.nombre+' ('+fmt(srv.precio)+')\n\nTenemos turnos disponibles HOY. ¿Te sirve hoy o preferís mañana?';
+}
+
+// Verificar si hay promo
+if(PROMOS[srv.id]){
+S.esperando='promo';
+return '¡Perfecto! '+srv.nombre+' ('+fmt(srv.precio)+')\n\n💡 '+PROMOS[srv.id].txt;
+}
+
+S.esperando='dia';
+return '¡Perfecto! '+srv.nombre+'\n💰 '+fmt(srv.precio)+' • ⏱ '+fmtDur(srv.dur)+'\n\n¿Qué día te queda bien?';
+}
+
+// ============================================
+// RESPUESTA PRINCIPAL - LEY DE AVANCE
+// ============================================
+function resp(txt){
+var t=txt.toLowerCase();
+var dia=extraerDia(t);
+var hora=extraerHora(t);
+var datos=extraerDatos(t);
+var cat=detectarCategoria(t);
+
+// REGLA: Nunca repetir la misma respuesta
+var generarResp=function(r){
+if(r===S.ultimaResp){
+if(S.esperando==='dia')return '¿Qué día te viene mejor? Podés decirme mañana, lunes, martes...';
+if(S.esperando==='hora')return '¿A qué hora preferís? Tenemos turnos de mañana y tarde.';
+if(S.esperando==='promo')return '¿Qué te parece? ¿Aprovechamos?';
+if(S.esperando==='datos')return 'Necesito tu nombre y número para agendar 📱';
+}
+S.ultimaResp=r;
+return r;
+};
+
+// === EMERGENCIA - PRIORIDAD MÁXIMA ===
+if(esEmergencia(t)&&!S.actual){
+cat='emergencia';
+var srv=CAT.emergencia[/infec|hinch/i.test(t)?1:0];
+return iniciarServicio(srv,cat);
+}
+
+// === DATOS ===
+if(S.esperando==='datos'){
+if(datos)return finalizarTurno(datos.nombre,datos.tel);
+var m=txt.match(/([a-záéíóúñ]{2,})/i);
+var n=txt.match(/(\d{2,})/);
+if(m&&n)return finalizarTurno(m[1].charAt(0).toUpperCase()+m[1].slice(1),n[1]);
+return generarResp('Pasame tu nombre y teléfono para confirmar, ej: María 0991234567');
+}
+
+// === HORA ===
+if(S.esperando==='hora'){
+if(hora){S.actual.hora=hora;return confirmarTurno()}
+var num=txt.match(/(\d{1,2})/);
+if(num){var h=parseInt(num[1]);if(h>=7&&h<=18){S.actual.hora=(h<10?'0':'')+h+':00';return confirmarTurno()}}
+return generarResp(mostrarHoras(S.actual.dia.nombre));
+}
+
+// === DÍA ===
+if(S.esperando==='dia'){
+if(dia){
+S.actual.dia=dia;
+if(hora){S.actual.hora=hora;return confirmarTurno()}
+S.esperando='hora';
+return mostrarHoras(dia.nombre);
+}
+if(hora){S.actual.hora=hora;return generarResp('¿Qué día preferís para las '+hora+'?')}
+// Si dice "hoy" implícito en emergencia
+if(S.esEmergencia&&/si|dale|ok|puede|bien|va/i.test(t)){
+S.actual.dia=getDia(0);
+S.esperando='hora';
+return mostrarHoras('Hoy');
+}
+return generarResp('¿Qué día te viene bien? Lunes a sábado.');
+}
+
+// === PROMO ===
+if(S.esperando==='promo'){
+if(esConfirma(t)&&!esNiega(t)){
+var combo=findCombo(S.actual.srv.id);
+if(combo)S.actual.srv=combo;
+}
+S.esperando='dia';
+if(dia){
+S.actual.dia=dia;
+if(hora){S.actual.hora=hora;return confirmarTurno()}
+S.esperando='hora';
+return '¡Genial! '+S.actual.srv.nombre+' ('+fmt(S.actual.srv.precio)+')\n\n'+mostrarHoras(dia.nombre);
+}
+return '¡Perfecto! '+S.actual.srv.nombre+' ('+fmt(S.actual.srv.precio)+')\n\n¿Qué día te queda bien?';
+}
+
+// === CIERRE ===
+if(esCierre(t)){
+if(!S.actual&&!S.turnos.length)return '¿Qué tratamiento necesitás? Escribí "servicios" para ver todo.';
+if(S.actual){S.esperando='datos';return 'Para confirmar tu turno de '+S.actual.srv.nombre+', pasame nombre y teléfono.';}
+return '¡Listo! Tenés '+S.turnos.length+' turno(s) agendado(s). ¡Te esperamos! 🦷';
+}
+
+// === DONDE QUEDAMOS ===
+if(esDondeQuedamos(t)){
+if(S.esperando==='datos')return 'Estábamos por confirmar. Pasame tu nombre y teléfono.';
+if(S.esperando==='hora')return 'Estábamos eligiendo horario.\n\n'+mostrarHoras(S.actual.dia.nombre);
+if(S.esperando==='dia'||S.esperando==='promo')return 'Estábamos agendando '+S.actual.srv.nombre+'. ¿Qué día preferís?';
+if(S.turnos.length)return 'Tenés '+S.turnos.length+' turno(s) agendado(s). ¿Necesitás otro turno?';
+return '¿En qué puedo ayudarte? Tenemos consultas, limpiezas, blanqueamiento, ortodoncia...';
+}
+
+// === PRECIO ===
+if(esPrecio(t)){
+if(S.actual)return S.actual.srv.nombre+': '+fmt(S.actual.srv.precio)+'. ¿Lo agendamos?';
+if(cat){
+var srv=CAT[cat][0];
+return srv.nombre+': '+fmt(srv.precio)+'. ¿Querés agendar un turno?';
+}
+return 'Decime qué tratamiento te interesa y te paso el precio. O escribí "servicios" para ver todo.';
+}
+
+// === CATÁLOGO ===
+if(esCatalogo(t)){
+S.saludado=true;
+return '🦷 <strong>Nuestros Servicios</strong>\n\n'+
+'🔍 Consulta general - '+fmt(80000)+'\n'+
+'🪥 Limpieza dental - '+fmt(150000)+'\n'+
+'✨ Blanqueamiento - '+fmt(600000)+'\n'+
+'🔧 Empaste/Obturación - '+fmt(180000)+'\n'+
+'🦷 Extracción simple - '+fmt(200000)+'\n'+
+'😁 Ortodoncia (consulta) - '+fmt(100000)+'\n'+
+'⚠️ Emergencia dental - '+fmt(150000)+'\n\n'+
+'¿Qué necesitás?';
+}
+
+// === CATEGORÍA DETECTADA ===
+if(cat){
+S.saludado=true;
+var srv=CAT[cat][0];
+
+// Buscar servicio específico
+for(var i=0;i<CAT[cat].length;i++){
+var n=CAT[cat][i].nombre.toLowerCase();
+if(t.indexOf(n.split('/')[0].trim())>=0)srv=CAT[cat][i];
+// Casos especiales
+if(/juicio/i.test(t)&&CAT[cat][i].id==='e2')srv=CAT[cat][i];
+if(/profunda/i.test(t)&&CAT[cat][i].id==='l2')srv=CAT[cat][i];
+if(/met[aá]li/i.test(t)&&CAT[cat][i].id==='o2')srv=CAT[cat][i];
+if(/est[eé]ti/i.test(t)&&CAT[cat][i].id==='o3')srv=CAT[cat][i];
+if(/invisalign|invisible/i.test(t)&&CAT[cat][i].id==='o4')srv=CAT[cat][i];
+}
+
+// Si también dijo día y/o hora
+if(dia||hora){
+S.actual={srv:srv,dia:dia,hora:hora,doc:null};
+if(dia&&hora){return confirmarTurno()}
+if(dia){S.esperando='hora';return srv.nombre+' ('+fmt(srv.precio)+')\n\n'+mostrarHoras(dia.nombre)}
+S.esperando='dia';return srv.nombre+' ('+fmt(srv.precio)+')\n\n¿Qué día te viene bien para las '+hora+'?';
+}
+
+return iniciarServicio(srv,cat);
+}
+
+// === SALUDO ===
+if(esSaludo(t)){
+if(S.saludado)return '¿En qué más puedo ayudarte?';
+S.saludado=true;
+return pick([
+'¡Hola! 👋 Bienvenido a la Clínica Dental\n\n¿Qué necesitás?\n\n🔍 Consulta\n🪥 Limpieza\n✨ Blanqueamiento\n😁 Ortodoncia\n⚠️ Emergencia\n\nDecime cómo te puedo ayudar 🦷',
+'¡Buenas! ¿En qué te puedo ayudar? Si tenés dolor o urgencia, decime y te agendamos lo antes posible ⚠️',
+'¡Hola! ¿Querés agendar un turno? Contame qué necesitás 🦷'
+]);
+}
+
+// === FALLBACK INTELIGENTE ===
+if(S.actual){
+if(dia){S.actual.dia=dia;if(hora){S.actual.hora=hora;return confirmarTurno()}S.esperando='hora';return mostrarHoras(dia.nombre)}
+if(hora){if(S.actual.dia){S.actual.hora=hora;return confirmarTurno()}S.actual.hora=hora;S.esperando='dia';return '¿Qué día preferís para las '+hora+'?'}
+}
+
+if(esSaludo(t)){S.saludado=true;return '¡Hola! ¿En qué te puedo ayudar? 🦷';}
+
+if(!S.saludado){S.saludado=true;return '¡Hola! 👋 ¿Necesitás agendar un turno? Decime qué tratamiento buscás o si tenés alguna emergencia.';}
+
+return '¿En qué te puedo ayudar? Podés escribir "servicios" para ver nuestros tratamientos 🦷';
+}
+
+// ============================================
+// CHAT UI
+// ============================================
+function addMsg(t,s){var c=document.getElementById('chat');var d=document.createElement('div');d.className='msg '+(s?'sent':'recv');d.innerHTML=t.replace(/\n/g,'<br>')+'<div class="t">'+new Date().toLocaleTimeString('es-PY',{hour:'2-digit',minute:'2-digit'})+'</div>';c.appendChild(d);c.scrollTop=c.scrollHeight}
+function showTyping(){var c=document.getElementById('chat');var d=document.createElement('div');d.id='typing';d.className='typing';d.innerHTML='<span></span><span></span><span></span>';c.appendChild(d);c.scrollTop=c.scrollHeight}
+function hideTyping(){var t=document.getElementById('typing');if(t)t.remove()}
+function send(){var i=document.getElementById('input');var t=i.value.trim();if(!t)return;addMsg(t,true);i.value='';showTyping();setTimeout(function(){hideTyping();addMsg(resp(t),false)},300+Math.random()*400)}
+function q(t){document.getElementById('input').value=t;send()}
+function elegirAuto(){if(!S.actual){q('Quiero una limpieza');return}if(!S.actual.dia){q('Mañana');return}if(!S.actual.hora){q('10:00');return}q('Ana 55')}
+function reset(){document.getElementById('chat').innerHTML='';S={saludado:false,turnos:[],actual:null,esperando:null,ultimaResp:'',esEmergencia:false}}
+</script>
+</body>
+</html>
